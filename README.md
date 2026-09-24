@@ -85,6 +85,14 @@ thumbnails buckets, the staging bucket, the CloudFront distribution, the ACM
 certificate and Route 53 records, and the image-resizer Lambda. Its backend key
 is unchanged, so moving the files into `envs/prod/` recreated nothing.
 
+One exception, once: `aws_lambda_layer_version.sharp` records the *string*
+passed as `filename`, and that string was a path relative to the old root. A
+layer version's `filename` is ForceNew, so the first apply after the move
+republishes the layer — as `sharp-layer:2`, from byte-identical code
+(`code_sha256` is unchanged), with the function updated in place and version 1
+then removed. Nothing else in the root plans a diff, and the path is stable
+from here on.
+
 `envs/prod-tier` is committed but has never been applied — the compute and
 database half of production is still the hand-made soft-launch box. It exists
 so the tier that gets benchmarked and the tier that gets deployed come from the
