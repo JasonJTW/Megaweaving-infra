@@ -1,0 +1,3 @@
+# cp bench.tfvars.example bench.tfvars, then fill in the password.
+# *.tfvars is gitignored: no credential is ever committed.
+db_password = "change-me"

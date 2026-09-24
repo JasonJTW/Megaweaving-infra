@@ -1,0 +1,26 @@
+#!/bin/bash
+# Bootstrap for a MegaWeaving tier instance. Role: ${role}
+#
+# Amazon Linux 2023 ships the SSM agent, so this only installs what the tier
+# containers and the runner need. Nothing here opens an inbound path.
+set -euxo pipefail
+
+dnf update -y
+dnf install -y docker git
+
+install -d -m 0755 /usr/libexec/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v${docker_compose_version}/docker-compose-linux-x86_64" \
+  -o /usr/libexec/docker/cli-plugins/docker-compose
+chmod +x /usr/libexec/docker/cli-plugins/docker-compose
+
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+%{ if role == "load" ~}
+# The runner is a Node process, not a container: it must not share a cgroup
+# with anything it measures.
+curl -fsSL https://rpm.nodesource.com/setup_${node_major_version}.x | bash -
+dnf install -y nodejs
+%{ endif ~}
+
+echo "${role} bootstrap complete" > /var/log/megaweave-bootstrap.done

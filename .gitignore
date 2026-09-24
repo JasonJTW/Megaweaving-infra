@@ -5,3 +5,13 @@
 crash.log
 override.tf
 override.tf.json
+
+# Lambda build artifacts; built from the megaweave app repo's
+# services/image-resizer, never committed here.
+*.zip
+
+# Scratch files from manual CDN checks.
+downloaded.txt
+test.txt
+test2.png
+.DS_Store
