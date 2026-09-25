@@ -48,10 +48,10 @@ variable "availability_zones" {
   }
 }
 
-variable "public_subnet_cidrs" {
-  description = "CIDR blocks of the two public subnets (NAT gateway and, in production, the load balancer)."
-  type        = list(string)
-  default     = ["10.20.0.0/24", "10.20.1.0/24"]
+variable "public_subnet_cidr" {
+  description = "CIDR block of the public subnet, which holds only the NAT gateway."
+  type        = string
+  default     = "10.20.0.0/24"
 }
 
 variable "private_subnet_cidrs" {
@@ -136,21 +136,7 @@ variable "redis_ports" {
   }
 }
 
-variable "enable_load_balancer" {
-  description = <<-EOT
-    Whether to front the app instance with a load balancer. False for the
-    benchmark: the runner addresses the API directly so the measurement
-    describes the application rather than an intermediary.
-  EOT
-  type        = bool
-  default     = false
-}
 
-variable "load_balancer_ingress_cidrs" {
-  description = "CIDR blocks allowed to reach the load balancer. Only consulted when enable_load_balancer is true."
-  type        = list(string)
-  default     = ["0.0.0.0/0"]
-}
 
 # --- Database -----------------------------------------------------------------
 
@@ -321,18 +307,4 @@ variable "node_major_version" {
   default     = "22"
 }
 
-variable "api_health_check_path" {
-  description = "Path the load balancer health check requests. Only consulted when enable_load_balancer is true."
-  type        = string
-  default     = "/health"
-}
 
-variable "load_balancer_certificate_arn" {
-  description = <<-EOT
-    ACM certificate for the load balancer listener. Null leaves the balancer
-    without a listener: which certificate production terminates on is a launch
-    decision, not a property of the tier.
-  EOT
-  type        = string
-  default     = null
-}

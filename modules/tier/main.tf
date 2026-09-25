@@ -20,7 +20,6 @@ locals {
 
   create_load_generator = var.create_load_generator == null ? var.is_benchmark : var.create_load_generator
   load_generator_count  = local.create_load_generator ? 1 : 0
-  load_balancer_count   = var.enable_load_balancer ? 1 : 0
 
   # Compute is pinned to one AZ; the second exists only for the RDS subnet group.
   primary_availability_zone = var.availability_zones[0]
@@ -33,10 +32,9 @@ data "aws_ssm_parameter" "al2023" {
   name  = var.ami_ssm_parameter
 }
 
-# Every ingress path between tier members, collected so the "security groups
-# reference each other, never CIDR ranges" rule can be asserted in one place.
-# The load balancer's own ingress is deliberately excluded: it is the one edge
-# that faces the internet, and it exists only in the production variant.
+# Every ingress path in the tier, collected so the "security groups reference
+# each other, never CIDR ranges" rule can be asserted in one place. Nothing in
+# the tier faces the internet, so this is the complete set.
 locals {
   internal_ingress_rules = concat(
     [
@@ -46,6 +44,5 @@ locals {
     aws_vpc_security_group_ingress_rule.db_from_load,
     aws_vpc_security_group_ingress_rule.redis_from_load,
     aws_vpc_security_group_ingress_rule.api_from_load,
-    aws_vpc_security_group_ingress_rule.api_from_alb,
   )
 }

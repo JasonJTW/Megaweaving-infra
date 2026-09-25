@@ -1,8 +1,8 @@
 # modules/tier/network.tf
 #
-# One VPC per tier. Everything that runs is in a private subnet; the public
-# subnets exist for NAT egress and, in production, the load balancer. Nothing
-# in the tier is reachable from the internet.
+# One VPC per tier. Everything that runs is in a private subnet; the single
+# public subnet exists only to hold the NAT gateway. Nothing in the tier is
+# reachable from the internet.
 
 resource "aws_vpc" "this" {
   cidr_block           = var.vpc_cidr
@@ -18,15 +18,16 @@ resource "aws_internet_gateway" "this" {
   tags = merge(local.tags, { Name = "${local.name}-igw" })
 }
 
+# One public subnet, in the primary AZ, holding nothing but the NAT gateway.
+# A second would be dead config: the tier has no internet-facing resource to
+# put in it.
 resource "aws_subnet" "public" {
-  count = 2
-
   vpc_id                  = aws_vpc.this.id
-  cidr_block              = var.public_subnet_cidrs[count.index]
-  availability_zone       = var.availability_zones[count.index]
+  cidr_block              = var.public_subnet_cidr
+  availability_zone       = local.primary_availability_zone
   map_public_ip_on_launch = false
 
-  tags = merge(local.tags, { Name = "${local.name}-public-${var.availability_zones[count.index]}" })
+  tags = merge(local.tags, { Name = "${local.name}-public-${local.primary_availability_zone}" })
 }
 
 # Two private subnets: RDS requires a subnet group spanning two AZs even for a
@@ -52,7 +53,7 @@ resource "aws_eip" "nat" {
 # SSM, package and container-image access without any inbound path.
 resource "aws_nat_gateway" "this" {
   allocation_id     = aws_eip.nat.id
-  subnet_id         = aws_subnet.public[0].id
+  subnet_id         = aws_subnet.public.id
   connectivity_type = "public"
 
   tags = merge(local.tags, { Name = "${local.name}-nat" })
@@ -72,9 +73,7 @@ resource "aws_route_table" "public" {
 }
 
 resource "aws_route_table_association" "public" {
-  count = 2
-
-  subnet_id      = aws_subnet.public[count.index].id
+  subnet_id      = aws_subnet.public.id
   route_table_id = aws_route_table.public.id
 }
 

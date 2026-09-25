@@ -121,11 +121,6 @@ run "no_ssh_and_no_internet_ingress" {
     ])
     error_message = "every ingress rule must reference a security group, not a CIDR range"
   }
-
-  assert {
-    condition     = length(aws_lb.app) == 0
-    error_message = "the benchmark tier must not sit behind a load balancer"
-  }
 }
 
 run "database_matches_launch_tier" {

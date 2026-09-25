@@ -12,8 +12,6 @@ cannot drift apart.
 | --- | --- | --- | --- |
 | `is_benchmark` | `true` | `false` | Tags every resource `Benchmark=true`, so an idle tier can never be mistaken for production |
 | `create_load_generator` | `true` (from `is_benchmark`) | `false` | Nothing in production generates synthetic traffic |
-| `enable_load_balancer` | `false` | `true` | The runner addresses the API directly, so a measurement describes the application and not an intermediary |
-| `load_balancer_certificate_arn` | n/a | supplied at apply time | Which certificate production terminates on is a launch decision |
 | `db_apply_immediately` | `true` | `false` | Waiting on a maintenance window stalls a benchmark round; an unscheduled production reboot is an outage |
 | `db_backup_retention_period` | `0` | `7` | A destroyed benchmark tier must leave nothing billable behind |
 | `db_deletion_protection` | `false` | `true` | The benchmark tier is destroyed after every round |
@@ -36,10 +34,20 @@ the specified 3000 IOPS and 125 MiB/s, so the tier reports those figures in the
 `db_storage_profile` output instead of sending them, and refuses any other
 value rather than failing at apply time.
 
-`db_multi_az` and read replicas are launch decisions, not benchmark
-requirements. They are module variables so production can turn them on, but
-turning them on changes what a benchmark number means — so a round measured
-single-AZ should be re-measured before a multi-AZ claim is made from it.
+## What the tier deliberately does not have
+
+No load balancer, no multi-AZ, no read replicas. #28 puts all three out of
+scope: they are launch decisions, not benchmark requirements, and none of them
+is needed to measure the application. The benchmark runner addresses the API
+directly precisely so that a measurement describes the application rather than
+an intermediary.
+
+They are absent rather than switched off — there is no `enable_load_balancer`
+variable to forget. When production actually moves onto this tier, whichever of
+them it needs gets added to the module then, against the requirement that
+exists at that point. Note that adding one changes what an existing benchmark
+number means: a round measured single-AZ with no balancer should be re-measured
+before a claim is made about a tier that has either.
 
 ## Database parameters, and why they are set explicitly
 

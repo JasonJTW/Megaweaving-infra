@@ -9,6 +9,10 @@
 # state with envs/prod, which holds CDN, DNS, storage and the image-resizer
 # Lambda, nor with envs/bench.
 #
+# There is no load balancer here, and no multi-AZ. Those are launch decisions,
+# out of scope for the benchmark work (#28); they get made when production
+# actually moves onto this tier.
+#
 # docs/tier-variables.md lists every value below against its benchmark
 # counterpart.
 
@@ -43,11 +47,6 @@ variable "db_password" {
   sensitive   = true
 }
 
-variable "load_balancer_certificate_arn" {
-  description = "ACM certificate for the production load balancer listener."
-  type        = string
-  default     = null
-}
 
 module "tier" {
   source = "../../modules/tier"
@@ -58,7 +57,7 @@ module "tier" {
   # A distinct range from the benchmark tier's 10.20.0.0/16, so the two could
   # ever be peered without renumbering either.
   vpc_cidr             = "10.30.0.0/16"
-  public_subnet_cidrs  = ["10.30.0.0/24", "10.30.1.0/24"]
+  public_subnet_cidr   = "10.30.0.0/24"
   private_subnet_cidrs = ["10.30.10.0/24", "10.30.11.0/24"]
 
   # Same instance types, same database class, same MySQL parameters as the
@@ -68,11 +67,6 @@ module "tier" {
   # synthetic traffic.
   is_benchmark          = false
   create_load_generator = false
-
-  # Production terminates TLS at a load balancer; the benchmark addresses the
-  # API directly so a measurement describes the application, not an intermediary.
-  enable_load_balancer          = true
-  load_balancer_certificate_arn = var.load_balancer_certificate_arn
 
   # Production data survives; a benchmark tier is destroyed to zero after a round.
   db_apply_immediately       = false

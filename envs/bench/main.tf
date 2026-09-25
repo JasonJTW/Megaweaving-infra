@@ -52,7 +52,8 @@ module "tier" {
   availability_zones = ["ap-east-2a", "ap-east-2b"]
 
   # The benchmark markers. Everything else comes from the tier defaults, which
-  # are the S1 launch-tier shape.
+  # are the S1 launch-tier shape: no load balancer, so the runner addresses the
+  # API directly and measures the application rather than an intermediary.
   is_benchmark = true
   db_password  = var.db_password
 }

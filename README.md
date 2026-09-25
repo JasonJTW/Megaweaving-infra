@@ -28,6 +28,10 @@ run after launch — expressed once:
 | database | RDS MySQL 8.0.46, `db.m7g.large`, gp3 100 GB / 3000 IOPS | Posts, Items, Weaves |
 | load | `c7i.large` | benchmark runner only, benchmark tier only |
 
+No load balancer, no multi-AZ, no read replicas: #28 puts those out of scope as
+launch decisions. The runner addresses the API directly, so a measurement
+describes the application rather than an intermediary.
+
 One VPC in `ap-east-2`. Two private subnets, because RDS requires a subnet
 group spanning two AZs even for a single-AZ instance; all compute is pinned to
 the first so a run never measures cross-AZ latency. Egress through a single NAT

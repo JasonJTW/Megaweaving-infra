@@ -68,10 +68,6 @@ output "db_parameters" {
   value       = { for name, parameter in var.db_parameters : name => parameter.value }
 }
 
-output "load_balancer_dns_name" {
-  description = "Load balancer hostname, or null when the tier has none."
-  value       = var.enable_load_balancer ? aws_lb.app[0].dns_name : null
-}
 
 # --- Runner environment -------------------------------------------------------
 

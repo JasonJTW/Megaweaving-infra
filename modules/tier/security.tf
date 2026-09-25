@@ -2,8 +2,8 @@
 #
 # Security groups reference each other rather than CIDR ranges, so a subnet
 # renumbering cannot silently widen access and no rule needs to be re-derived
-# from the address plan. The only rule written against a CIDR range is the
-# load balancer's, which exists solely in the production variant.
+# from the address plan. No ingress rule anywhere in the tier names a CIDR
+# range, and nothing in the tier is reachable from the internet.
 
 resource "aws_security_group" "app" {
   name        = "${local.name}-app"
@@ -35,16 +35,6 @@ resource "aws_security_group" "db" {
   vpc_id      = aws_vpc.this.id
 
   tags = merge(local.tags, { Name = "${local.name}-db-sg" })
-}
-
-resource "aws_security_group" "alb" {
-  count = local.load_balancer_count
-
-  name        = "${local.name}-alb"
-  description = "Public load balancer"
-  vpc_id      = aws_vpc.this.id
-
-  tags = merge(local.tags, { Name = "${local.name}-alb-sg" })
 }
 
 # --- Database ingress ---------------------------------------------------------
@@ -112,28 +102,6 @@ resource "aws_vpc_security_group_ingress_rule" "api_from_load" {
   description                  = "Benchmark runner addressing the API directly"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "api_from_alb" {
-  count = local.load_balancer_count
-
-  security_group_id            = aws_security_group.app.id
-  referenced_security_group_id = aws_security_group.alb[0].id
-  ip_protocol                  = "tcp"
-  from_port                    = var.api_port
-  to_port                      = var.api_port
-  description                  = "API from the load balancer"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "alb_from_internet" {
-  for_each = var.enable_load_balancer ? toset(var.load_balancer_ingress_cidrs) : toset([])
-
-  security_group_id = aws_security_group.alb[0].id
-  cidr_ipv4         = each.value
-  ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-  description       = "HTTPS from the internet"
-}
-
 # --- Egress -------------------------------------------------------------------
 # Outbound only. This is what carries SSM, package installs and image pulls
 # through the NAT gateway; it opens no inbound path.
@@ -166,13 +134,3 @@ resource "aws_vpc_security_group_egress_rule" "db" {
   description       = "All outbound"
 }
 
-resource "aws_vpc_security_group_egress_rule" "alb" {
-  count = local.load_balancer_count
-
-  security_group_id            = aws_security_group.alb[0].id
-  referenced_security_group_id = aws_security_group.app.id
-  ip_protocol                  = "tcp"
-  from_port                    = var.api_port
-  to_port                      = var.api_port
-  description                  = "To the app instance"
-}

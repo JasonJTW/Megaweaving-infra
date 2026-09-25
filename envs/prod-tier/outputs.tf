@@ -1,12 +1,8 @@
 output "api_target_url" {
-  description = "Direct address of the app instance, bypassing the load balancer."
+  description = "Address of the app instance."
   value       = module.tier.api_target_url
 }
 
-output "load_balancer_dns_name" {
-  description = "Public hostname of the production load balancer."
-  value       = module.tier.load_balancer_dns_name
-}
 
 output "db_endpoint" {
   description = "Database endpoint, host and port."
