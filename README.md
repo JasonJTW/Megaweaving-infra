@@ -1,6 +1,6 @@
 # Megaweaving-infra
 
-Terraform for MegaWeaving. Three roots, three states, one tier module.
+Terraform for MegaWeaving. Four roots, four states, one tier module.
 
 ```
 modules/tier/      the S1 tier: VPC, SSM-only compute, RDS MySQL
@@ -8,6 +8,8 @@ modules/tier/      the S1 tier: VPC, SSM-only compute, RDS MySQL
 envs/prod/         CDN, DNS, storage, image-resizer Lambda   → prod/terraform.tfstate
 envs/bench/        ephemeral S1 benchmark tier               → bench/terraform.tfstate
 envs/prod-tier/    production S1 tier, committed, not applied → prod-tier/terraform.tfstate
+envs/backup/       off-host database backups, upload-only role → backup/terraform.tfstate
+hosts/prod/        files installed by hand on the current production host
 docs/              tier-variables.md
 ```
 

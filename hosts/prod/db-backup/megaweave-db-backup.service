@@ -1,0 +1,23 @@
+[Unit]
+Description=Back up the Megaweave database to S3
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=megaweave-backup
+Group=megaweave-backup
+# Root only (0600): the database password and the Uptime Kuma push URL
+EnvironmentFile=/etc/megaweave-db-backup.env
+Environment=BACKUP_DIR=/var/lib/megaweave-db-backup BACKUP_KEEP=3 BACKUP_BUCKET=megaweave-db-backups-462457677414 AWS_DEFAULT_REGION=ap-east-2
+StateDirectory=megaweave-db-backup
+StateDirectoryMode=0700
+ExecStart=/usr/local/lib/megaweave-db-backup/megaweave-db-backup
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
