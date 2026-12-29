@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Nightly production backup, started by megaweave-db-backup.timer. Dumps and uploads through
+# the app repo's scripts/backup-db.sh (installed beside this file), keeps one copy a month
+# for a year, and reports to Uptime Kuma only when all of it worked: a missing report is the
+# alert, so a host that is down alerts too.
+set -euo pipefail
+
+LIB=/usr/local/lib/megaweave-db-backup
+: "${BACKUP_BUCKET:?}" "${BACKUP_DIR:?}"
+
+export DB_TOOLS="$LIB/db-tools"
+BACKUP_S3_URI="s3://$BACKUP_BUCKET/daily" bash "$LIB/scripts/backup-db.sh"
+
+# The name sorts by time, so the last one is the backup just written
+newest="$(find "$BACKUP_DIR" -maxdepth 1 -name 'megaweave-*.sql.gz' -printf '%f\n' | LC_ALL=C sort | tail -n 1)"
+[ -n "$newest" ] || { echo "ERROR: no backup in $BACKUP_DIR" >&2; exit 1; }
+
+# The first successful run of a month in Taipei also becomes that month's backup. The marker
+# is written after the upload, so a failed one is tried again the next night.
+month="$(TZ=Asia/Taipei date +%Y-%m)"
+marker="$BACKUP_DIR/.monthly-uploaded"
+if [ "$(cat "$marker" 2>/dev/null || true)" != "$month" ]; then
+  aws s3 cp --sse AES256 --only-show-errors "$BACKUP_DIR/$newest" "s3://$BACKUP_BUCKET/monthly/megaweave-$month.sql.gz"
+  echo "$month" >"$marker"
+  echo "Monthly backup uploaded: $month"
+fi
+
+if [ -n "${KUMA_PUSH_URL:-}" ]; then
+  curl -fsS -m 15 --retry 3 -o /dev/null --get \
+    --data-urlencode "status=up" --data-urlencode "msg=$newest" "$KUMA_PUSH_URL" ||
+    { echo "ERROR: the backup is safe, but Uptime Kuma could not be told" >&2; exit 1; }
+fi
+echo "Done: $newest"

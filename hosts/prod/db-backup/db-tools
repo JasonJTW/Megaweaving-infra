@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# DB_TOOLS for the app repo's scripts/backup-db.sh: runs `sh -c ...` with DB_* set, on the
+# host's own mysql client instead of a container, so no 800 MB image is needed every night.
+set -euo pipefail
+: "${DB_HOST:?}" "${DB_USER:?}" "${DB_PASSWORD:?}" "${DB_DATABASE:?}"
+exec "$@"
